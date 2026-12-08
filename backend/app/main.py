@@ -4,6 +4,14 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from supabase import create_client, Client
 
+from app.schemas import (
+    CarData,
+    SellerAssistantData,
+    CompareCarsRequest,
+    CarRecommendationRequest,
+    SimilarCarsRequest,
+)
+
 load_dotenv()
 
 SUPABASE_URL = os.getenv("SUPABASE_URL", "")
@@ -114,25 +122,112 @@ def get_all_cars(
 
 
 @app.post("/predict-price")
-def predict_price_endpoint():
-    raise HTTPException(status_code=503, detail="ML service unavailable on free tier")
+def predict_price_endpoint(car: CarData):
+    query = supabase.table("cars").select("price")
+    query = query.ilike("manufacturer", f"%{car.manufacturer}%")
+    query = query.ilike("model", f"%{car.model}%")
+    query = query.gte("year", car.year - 2)
+    query = query.lte("year", car.year + 2)
+    response = query.limit(100).execute()
+
+    if not response.data:
+        query = supabase.table("cars").select("price")
+        query = query.ilike("manufacturer", f"%{car.manufacturer}%")
+        query = query.gte("year", car.year - 3)
+        query = query.lte("year", car.year + 3)
+        response = query.limit(100).execute()
+
+    prices = [d["price"] for d in response.data if d.get("price")]
+    if not prices:
+        raise HTTPException(status_code=404, detail="Not enough data to estimate price")
+
+    avg = sum(prices) / len(prices)
+    return {"predicted_price": round(avg, 2), "sample_size": len(prices), "method": "market_average"}
 
 
 @app.post("/smart-seller-assistant")
-def smart_seller_endpoint():
-    raise HTTPException(status_code=503, detail="ML service unavailable on free tier")
+def smart_seller_endpoint(data: SellerAssistantData):
+    query = supabase.table("cars").select("price")
+    query = query.ilike("manufacturer", f"%{data.manufacturer}%")
+    query = query.ilike("model", f"%{data.model}%")
+    query = query.gte("year", data.year - 2)
+    query = query.lte("year", data.year + 2)
+    response = query.limit(100).execute()
+
+    prices = [d["price"] for d in response.data if d.get("price")]
+    if not prices:
+        raise HTTPException(status_code=404, detail="Not enough market data")
+
+    avg = sum(prices) / len(prices)
+    mn = min(prices)
+    mx = max(prices)
+    diff = data.price - avg
+
+    if diff > avg * 0.1:
+        advice = "سعرك أعلى من السوق — فكر في تخفيض السعر لتبيع أسرع"
+    elif diff < -avg * 0.1:
+        advice = "سعرك أقل من السوق — يمكنك رفع السعر قليلاً"
+    else:
+        advice = "سعرك مناسب ومتوافق مع السوق"
+
+    return {
+        "advice": advice,
+        "your_price": data.price,
+        "market_avg": round(avg, 2),
+        "market_min": round(mn, 2),
+        "market_max": round(mx, 2),
+        "sample_size": len(prices),
+    }
 
 
 @app.post("/compare-cars")
-def compare_cars_endpoint():
-    raise HTTPException(status_code=503, detail="ML service unavailable on free tier")
+def compare_cars_endpoint(request: CompareCarsRequest):
+    if len(request.car_ids) < 2:
+        raise HTTPException(status_code=400, detail="Need at least 2 cars to compare")
+    cars = []
+    for car_id in request.car_ids:
+        resp = supabase.table("cars").select("*").eq("id", car_id).execute()
+        if resp.data:
+            cars.append(resp.data[0])
+    if len(cars) < 2:
+        raise HTTPException(status_code=404, detail="One or more cars not found")
+    return {"count": len(cars), "cars": cars}
 
 
 @app.post("/recommend-cars")
-def recommend_cars_endpoint():
-    raise HTTPException(status_code=503, detail="ML service unavailable on free tier")
+def recommend_cars_endpoint(request: CarRecommendationRequest):
+    query = supabase.table("cars").select("*", count="exact")
+    query = query.gte("price", request.budget - request.tolerance)
+    query = query.lte("price", request.budget + request.tolerance)
+    query = query.gte("year", request.min_year)
+    query = query.lte("mileage", request.max_mileage)
+    if request.manufacturer:
+        query = query.ilike("manufacturer", f"%{request.manufacturer}%")
+    if request.fuel_type:
+        query = query.ilike("fuel_type", f"%{request.fuel_type}%")
+    if request.accident_free:
+        query = query.ilike("accident_status", "%No accidents%")
+    response = query.limit(request.top_n).execute()
+    return {"count": len(response.data), "results": response.data}
 
 
 @app.post("/similar-cars")
-def similar_cars_endpoint():
-    raise HTTPException(status_code=503, detail="ML service unavailable on free tier")
+def similar_cars_endpoint(request: SimilarCarsRequest):
+    car_resp = supabase.table("cars").select("*").eq("id", request.listing_id).execute()
+    if not car_resp.data:
+        raise HTTPException(status_code=404, detail="Car not found")
+
+    car = car_resp.data[0]
+    price = car.get("price") or 0
+    year = car.get("year") or 2010
+    manufacturer = car.get("manufacturer") or ""
+
+    query = supabase.table("cars").select("*")
+    query = query.ilike("manufacturer", f"%{manufacturer}%")
+    query = query.gte("price", price * 0.7)
+    query = query.lte("price", price * 1.3)
+    query = query.gte("year", year - 3)
+    query = query.lte("year", year + 3)
+    query = query.neq("id", request.listing_id)
+    response = query.limit(request.top_n).execute()
+    return {"count": len(response.data), "results": response.data}
