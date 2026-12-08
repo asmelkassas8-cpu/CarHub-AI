@@ -14,8 +14,8 @@ from app.schemas import (
 
 load_dotenv()
 
-SUPABASE_URL = os.getenv("SUPABASE_URL", "")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+SUPABASE_URL = os.getenv("SUPABASE_URL", "https://szcaftflpwergzgiruqp.supabase.co")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6Y2FmdGZscHdlcmd6Z2lydXFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY3MjczNzksImV4cCI6MjExMjMwMzM3OX0.rgnmze86m16xOmgaEFDyEtMdtLJ9nE0RO0bGqJabU9Y")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 app = FastAPI(title="CarHub AI")
