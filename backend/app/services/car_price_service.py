@@ -20,10 +20,16 @@ ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 MODEL_PATH = ARTIFACTS_DIR / "car_price_xgboost.json"
 PREPROCESSOR_PATH = ARTIFACTS_DIR / "car_preprocessing.pkl"
 
-model = xgb.XGBRegressor()
-model.load_model(MODEL_PATH)
+model = None
+preprocessing = None
 
-preprocessing = joblib.load(PREPROCESSOR_PATH)
+def _load_artifacts():
+    global model, preprocessing
+    if model is None:
+        m = xgb.XGBRegressor()
+        m.load_model(MODEL_PATH)
+        model = m
+        preprocessing = joblib.load(PREPROCESSOR_PATH)
 
 
 # ==========================================
@@ -217,6 +223,7 @@ def process_drivetrain(df):
 # ==========================================
 
 def predict_car_price(raw_car):
+    _load_artifacts()
 
     # 1. Convert input dictionary to DataFrame
     if isinstance(raw_car, dict):

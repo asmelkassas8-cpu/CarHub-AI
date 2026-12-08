@@ -15,11 +15,26 @@ from app.schemas import (
     SimilarCarsRequest,
 )
 
-from app.services.car_price_service import predict_car_price
-from app.services.smart_seller_assistant import smart_seller_assistant
-from app.services.car_comparison import compare_cars
-from app.services.car_recommendation import recommend_cars
-from app.services.similar_cars_service import find_similar_cars
+try:
+    from app.services.car_price_service import predict_car_price
+    PRICE_AVAILABLE = True
+except Exception as e:
+    print(f"WARNING: Price service unavailable: {e}")
+    PRICE_AVAILABLE = False
+
+try:
+    from app.services.smart_seller_assistant import smart_seller_assistant
+    SELLER_AVAILABLE = True
+except Exception as e:
+    print(f"WARNING: Seller service unavailable: {e}")
+    SELLER_AVAILABLE = False
+
+try:
+    from app.services.car_comparison import compare_cars
+    from app.services.car_recommendation import recommend_cars
+    from app.services.similar_cars_service import find_similar_cars
+except Exception as e:
+    print(f"WARNING: ML services unavailable: {e}")
 
 from app.database.db import get_db
 from app.database.models import Car
@@ -257,6 +272,8 @@ def get_all_cars(
 
 @app.post("/predict-price")
 def predict_price_endpoint(car: CarData):
+    if not PRICE_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Price prediction service unavailable")
     try:
         prediction = predict_car_price(car.model_dump())
         return {"predicted_price": float(prediction[0])}
@@ -266,6 +283,8 @@ def predict_price_endpoint(car: CarData):
 
 @app.post("/smart-seller-assistant")
 def smart_seller_endpoint(data: SellerAssistantData):
+    if not SELLER_AVAILABLE:
+        raise HTTPException(status_code=503, detail="Seller assistant service unavailable")
     try:
         return smart_seller_assistant(data.model_dump())
     except Exception as exc:
