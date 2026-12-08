@@ -17,7 +17,7 @@ services:
   # ── Frontend (React/Vite) ──────────────────────────────────
   - type: web
     name: carhub-frontend
-    runtime: node
+    runtime: static
     rootDir: frontend
     buildCommand: npm install && npm run build
     staticPublishPath: dist
