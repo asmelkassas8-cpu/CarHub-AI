@@ -796,8 +796,8 @@ function CarSearch() {
           <label>One Owner</label>
           <select value={filters.one_owner} onChange={e => updateFilter('one_owner', e.target.value)}>
             <option value="">Any</option>
-            <option value="yes">Yes — Single Owner</option>
-            <option value="no">No — Multiple Owners</option>
+            <option value="yes">Yes â€” Single Owner</option>
+            <option value="no">No â€” Multiple Owners</option>
           </select>
         </div>
 
@@ -805,8 +805,8 @@ function CarSearch() {
           <label>Personal Use Only</label>
           <select value={filters.personal_use_only} onChange={e => updateFilter('personal_use_only', e.target.value)}>
             <option value="">Any</option>
-            <option value="yes">Yes — Personal Use</option>
-            <option value="no">No — Commercial Use</option>
+            <option value="yes">Yes â€” Personal Use</option>
+            <option value="no">No â€” Commercial Use</option>
           </select>
         </div>
 
@@ -949,7 +949,7 @@ function CarSearch() {
               <div className="compare-selected-car" key={getCarKey(car)}>
                 <span>{car.manufacturer} {car.model}</span>
                 <button type="button" aria-label={`Remove ${car.manufacturer} ${car.model}`} onClick={() => removeFromCompare(car)}>
-                  ×
+                  Ã—
                 </button>
               </div>
             ))}
@@ -976,7 +976,7 @@ function CarSearch() {
         <div className="car-modal-overlay" onClick={() => setSelectedCar(null)}>
           <div className="car-modal" role="dialog" aria-modal="true" aria-labelledby="car-modal-title" onClick={event => event.stopPropagation()}>
             <button className="car-modal-close" type="button" aria-label="Close details" onClick={() => setSelectedCar(null)}>
-              ×
+              Ã—
             </button>
 
             <div className="car-modal-image">
@@ -1032,7 +1032,7 @@ function CarSearch() {
               </div>
 
               <button type="button" className="compare-modal-close" aria-label="Close comparison" onClick={() => setShowCompare(false)}>
-                ×
+                Ã—
               </button>
             </div>
 
