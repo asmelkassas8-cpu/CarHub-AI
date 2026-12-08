@@ -1,12 +1,40 @@
+﻿from pathlib import Path
 import pandas as pd
 import numpy as np
-from pathlib import Path
 
-comparison_criteria = {'price': 'min', 'year': 'max', 'mileage': 'min', 'driver_rating': 'max', 'seller_rating': 'max'}
-comparison_weights = {'price': 0.4, 'year': 0.2, 'mileage': 0.2, 'driver_rating': 0.1, 'seller_rating': 0.1}
+comparison_criteria = {
+    "price": "min",
+    "year": "max",
+    "mileage": "min",
+    "driver_rating": "max",
+    "seller_rating": "max",
+}
+
+comparison_weights = {
+    "price": 0.4,
+    "year": 0.2,
+    "mileage": 0.2,
+    "driver_rating": 0.1,
+    "seller_rating": 0.1,
+}
+
+
+def validate_weights(weights):
+    if set(weights.keys()) != set(comparison_criteria.keys()):
+        raise ValueError("Invalid comparison criteria")
+
+    for value in weights.values():
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("Weights must be numeric")
+
+        if not np.isfinite(value) or value < 0:
+            raise ValueError("Invalid weight")
+
+    if sum(weights.values()) <= 0:
+        raise ValueError("Total weights must be greater than zero")
+
 
 def topsis(cars, weights, criteria):
-
     active_criteria = [
         col for col in criteria
         if cars[col].notna().all() and weights[col] > 0
@@ -17,14 +45,13 @@ def topsis(cars, weights, criteria):
 
     matrix = cars[active_criteria].to_numpy(dtype=float)
 
-    w = np.array([weights[col] for col in active_criteria])
+    w = np.array([weights[col] for col in active_criteria], dtype=float)
     w = w / w.sum()
 
     norms = np.sqrt((matrix ** 2).sum(axis=0))
     norms[norms == 0] = 1
 
     normalized = matrix / norms
-
     weighted = normalized * w
 
     ideal_best = np.array([
@@ -54,52 +81,60 @@ def topsis(cars, weights, criteria):
     results = cars.copy()
     results["topsis_score"] = scores
 
-    return results.sort_values("topsis_score", ascending=False)
+    results = results.sort_values(
+        "topsis_score",
+        ascending=False,
+        kind="stable"
+    )
 
+    results["rank"] = np.arange(1, len(results) + 1)
 
-def validate_weights(weights):
-
-    if set(weights.keys()) != set(comparison_criteria.keys()):
-        raise ValueError("Invalid comparison criteria")
-
-    for value in weights.values():
-
-        if not isinstance(value, (int, float)):
-            raise ValueError("Weights must be numeric")
-
-        if not np.isfinite(value) or value < 0:
-            raise ValueError("Invalid weight")
-
-    if sum(weights.values()) == 0:
-        raise ValueError("Total weights must be greater than zero")
-
-    return True
+    return results, active_criteria
 
 
 def compare_cars(car_ids, weights=None):
-
     if weights is None:
         weights = comparison_weights
 
     validate_weights(weights)
 
-    if len(set(car_ids)) < 2:
+    unique_ids = list(dict.fromkeys(car_ids))
+
+    if len(unique_ids) < 2:
         raise ValueError("Select at least two different cars")
 
-    if not all(car_id in comparison_data.index for car_id in car_ids):
-        raise ValueError("Invalid car ID")
+    invalid_ids = [
+        car_id for car_id in unique_ids
+        if car_id not in comparison_data.index
+    ]
 
-    cars = comparison_data.loc[list(dict.fromkeys(car_ids))]
+    if invalid_ids:
+        raise ValueError(
+            f"Cars with IDs {invalid_ids} are not eligible for comparison. "
+            "Their mileage data is missing or needs review."
+        )
 
-    results = topsis(
+    cars = comparison_data.loc[unique_ids]
+
+    results, active_criteria = topsis(
         cars,
         weights,
         comparison_criteria
     )
 
-    return results
+    records = []
 
+    for car_id, row in results.iterrows():
+        record = row.astype(object).where(pd.notna(row), None).to_dict()
+        record["id"] = int(car_id)
+        record["rank"] = int(record["rank"])
+        record["topsis_score"] = float(record["topsis_score"])
+        records.append(record)
 
+    return {
+        "used_criteria": active_criteria,
+        "cars": records,
+    }
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]

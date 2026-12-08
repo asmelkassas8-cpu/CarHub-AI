@@ -1,0 +1,114 @@
+/* ============================================================
+   CARHUB AI — DESIGN SYSTEM (AutoScout24-inspired light theme)
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Syne:wght@600;700;800&display=swap');
+
+:root {
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  scroll-behavior: smooth;
+
+  /* ── Backgrounds ── */
+  --bg-base:     #f4f6fb;
+  --bg-section:  #ffffff;
+  --bg-surface:  #ffffff;
+  --bg-elevated: #eef1f8;
+  --bg-input:    #ffffff;
+  --bg-modal:    #ffffff;
+  --bg-nav:      rgba(255, 255, 255, 0.97);
+  --bg-dark:     #1a1f2e;
+  --bg-dark-alt: #141824;
+
+  /* ── Accent: AutoScout24 Orange ── */
+  --accent:          #f56600;
+  --accent-dark:     #d95a00;
+  --accent-darker:   #bf4f00;
+  --accent-light:    #ff8c3a;
+  --accent-bg:       rgba(245, 102, 0, 0.08);
+  --accent-border:   rgba(245, 102, 0, 0.25);
+  --accent-glow:     rgba(245, 102, 0, 0.18);
+  --gradient-accent: linear-gradient(135deg, #f56600, #ff8c3a);
+
+  /* ── Text ── */
+  --text-primary:   #1a1f2e;
+  --text-secondary: #60677a;
+  --text-muted:     #9ba3b5;
+  --text-label:     #3d4457;
+  --text-accent:    #f56600;
+  --text-white:     #ffffff;
+
+  /* ── Borders ── */
+  --border-subtle:  rgba(0, 0, 0, 0.05);
+  --border-default: rgba(0, 0, 0, 0.09);
+  --border-strong:  rgba(0, 0, 0, 0.14);
+  --border-accent:  rgba(245, 102, 0, 0.28);
+
+  /* ── Status ── */
+  --success:         #16a34a;
+  --success-bg:      rgba(22, 163, 74, 0.08);
+  --success-border:  rgba(22, 163, 74, 0.25);
+  --warning:         #d97706;
+  --warning-bg:      rgba(217, 119, 6, 0.08);
+  --error:           #dc2626;
+  --error-bg:        rgba(220, 38, 38, 0.07);
+  --error-border:    rgba(220, 38, 38, 0.25);
+
+  /* ── Shadows ── */
+  --shadow-card:      0 2px 12px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-card-hover:0 8px 28px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.07);
+  --shadow-modal:     0 20px 60px rgba(0, 0, 0, 0.18);
+  --shadow-btn:       0 4px 14px rgba(245, 102, 0, 0.3);
+  --shadow-btn-hover: 0 8px 22px rgba(245, 102, 0, 0.42);
+  --shadow-nav:       0 1px 0 rgba(0,0,0,0.08), 0 2px 8px rgba(0,0,0,0.04);
+
+  /* ── Typography ── */
+  --font-display: 'Syne', 'Inter', sans-serif;
+  --font-body:    'Inter', sans-serif;
+
+  /* ── Dark surfaces ── */
+  --bg-dark-hero: #0b0e16;
+  --bg-dark-card: #13171f;
+
+  /* ── Radii ── */
+  --radius-sm:  8px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-xl:  20px;
+
+  /* ── Spacing ── */
+  --section-padding-y: 80px;
+  --section-padding-x: 7%;
+}
+
+/* ── Reset ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  background: var(--bg-base);
+  color: var(--text-primary);
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; }
+img { max-width: 100%; }

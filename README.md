@@ -42,3 +42,19 @@ From the backend directory:
 Open:
 
 http://127.0.0.1:8003/docs
+
+## Run the Frontend
+
+From the project root:
+
+   cd frontend
+   npm install
+   npm run dev
+
+Open:
+
+http://localhost:5173
+
+## Build the Frontend
+
+   npm run build

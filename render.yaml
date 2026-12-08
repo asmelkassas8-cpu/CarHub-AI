@@ -1,0 +1,28 @@
+services:
+  # ── Backend (FastAPI) ──────────────────────────────────────
+  - type: web
+    name: carhub-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt && alembic upgrade head
+    startCommand: gunicorn app.main:app -w 2 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: PYTHONIOENCODING
+        value: utf-8
+      - key: PYTHON_VERSION
+        value: 3.11.0
+
+  # ── Frontend (React/Vite) ──────────────────────────────────
+  - type: web
+    name: carhub-frontend
+    runtime: node
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+      - key: NODE_VERSION
+        value: 20.0.0

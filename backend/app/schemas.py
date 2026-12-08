@@ -23,6 +23,7 @@ class SellerAssistantData(BaseModel):
     year: int
     mileage: int
     price: float
+    simulation_prices: list[float] | None = None
 
     engine_size: float | None = None
     cylinders: float | None = None
@@ -56,5 +57,5 @@ class CarRecommendationRequest(BaseModel):
 
 
 class SimilarCarsRequest(BaseModel):
-    car_index: int
+    listing_id: int
     top_n: int = 5

@@ -4,3 +4,19 @@ __pycache__/
 .ipynb_checkpoints/
 .env
 .vscode/
+node_modules/
+frontend/dist/
+
+# Large ML data files (too big for git)
+artifacts/*.csv
+
+# Backup files
+*.bak
+*.bak2
+*.bak3
+*.backup
+
+# Logs
+*.log
+E:/
+cleanup.ps1

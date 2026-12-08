@@ -35,7 +35,6 @@ def process_engine(df):
 
     engine = df["engine"].fillna("Unknown").astype(str)
 
-    # Extract Engine Size
     df["engine_size"] = pd.to_numeric(
         engine.str.extract(
             r"(\d+(?:\.\d+)?)\s*L\b",
@@ -44,7 +43,6 @@ def process_engine(df):
         errors="coerce"
     )
 
-    # Extract Cylinders
     pattern1 = engine.str.extract(
         r"\b[IVWH][\s-]?(\d{1,2})\b",
         flags=re.IGNORECASE
@@ -60,7 +58,6 @@ def process_engine(df):
         errors="coerce"
     )
 
-    # Engine Types
     df["turbo"] = engine.str.contains(
         r"\b(?:Turbo(?:charged)?|EcoBoost)\b",
         case=False,
@@ -103,7 +100,6 @@ def process_transmission(df):
         .str.strip()
     )
 
-    # Extract number of gears
     df["gears"] = pd.to_numeric(
         t.str.extract(
             r"\b(\d{1,2})\s*[- ]?\s*(?:SPEED|SPD)\b"
@@ -111,7 +107,6 @@ def process_transmission(df):
         errors="coerce"
     )
 
-    # Classify transmission type
     conditions = [
         t.str.contains(r"\b(?:CVT|IVT|CONTINUOUSLY VARIABLE)\b"),
         t.str.contains(r"\b(?:DCT|DSG|DUAL[- ]CLUTCH)\b"),
@@ -223,8 +218,15 @@ def process_drivetrain(df):
 
 def predict_car_price(raw_car):
 
-    # 1. Copy raw data
-    df = raw_car.copy()
+    # 1. Convert input dictionary to DataFrame
+    if isinstance(raw_car, dict):
+        df = pd.DataFrame([raw_car])
+    elif isinstance(raw_car, pd.DataFrame):
+        df = raw_car.copy()
+    else:
+        raise TypeError(
+            "Car input must be a dictionary or pandas DataFrame."
+        )
 
     # 2. Feature Engineering
     df = process_engine(df)
@@ -264,7 +266,7 @@ def predict_car_price(raw_car):
         preprocessing["size_median"]
     )
 
-    # 5. Correct cylinders using original training logic
+    # 5. Correct cylinders
     engine_clean = (
         df["engine"].fillna("").astype(str)
         .str.replace(
