@@ -1,13 +1,16 @@
-from fastapi import FastAPI, HTTPException, Query, Depends
+import os
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy.orm import Session
-from sqlalchemy import or_
+from supabase import create_client, Client
 
-from app.database.db import get_db
-from app.database.models import Car
+load_dotenv()
+
+SUPABASE_URL = os.getenv("SUPABASE_URL", "")
+SUPABASE_KEY = os.getenv("SUPABASE_KEY", "")
+supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 app = FastAPI(title="CarHub AI")
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -27,11 +30,11 @@ def search_cars(
     q: str = Query(default=""),
     manufacturer: str = Query(default=""),
     model: str = Query(default=""),
-    min_year: int | None = Query(default=None, ge=1900),
-    max_year: int | None = Query(default=None, ge=1900),
-    min_price: float | None = Query(default=None, ge=0),
-    max_price: float | None = Query(default=None, ge=0),
-    max_mileage: int | None = Query(default=None, ge=0),
+    min_year: int | None = Query(default=None),
+    max_year: int | None = Query(default=None),
+    min_price: float | None = Query(default=None),
+    max_price: float | None = Query(default=None),
+    max_mileage: int | None = Query(default=None),
     transmission: str = Query(default=""),
     fuel_type: str = Query(default=""),
     accident_status: str = Query(default=""),
@@ -43,107 +46,71 @@ def search_cars(
     personal_use_only: str = Query(default=""),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
-    db: Session = Depends(get_db),
 ):
-    query = db.query(Car)
+    cols = "id,manufacturer,model,year,price,mileage,engine,transmission,drivetrain,fuel_type,mpg,exterior_color,interior_color,accident_status,one_owner,personal_use_only,seller_name,seller_rating,driver_rating"
+    query = supabase.table("cars").select(cols, count="exact")
 
     if q.strip():
-        term = f"%{q.strip()}%"
-        query = query.filter(
-            or_(Car.manufacturer.ilike(term), Car.model.ilike(term))
-        )
-
+        query = query.or_(f"manufacturer.ilike.%{q.strip()}%,model.ilike.%{q.strip()}%")
     if manufacturer.strip():
-        query = query.filter(Car.manufacturer.ilike(manufacturer.strip()))
-
+        query = query.ilike("manufacturer", f"%{manufacturer.strip()}%")
     if model.strip():
-        query = query.filter(Car.model.ilike(f"%{model.strip()}%"))
-
+        query = query.ilike("model", f"%{model.strip()}%")
     if min_year is not None:
-        query = query.filter(Car.year >= min_year)
+        query = query.gte("year", min_year)
     if max_year is not None:
-        query = query.filter(Car.year <= max_year)
-
+        query = query.lte("year", max_year)
     if min_price is not None:
-        query = query.filter(Car.price >= min_price)
+        query = query.gte("price", min_price)
     if max_price is not None:
-        query = query.filter(Car.price <= max_price)
-
+        query = query.lte("price", max_price)
     if max_mileage is not None:
-        query = query.filter(Car.mileage <= max_mileage)
-
-    text_filters = {
-        "transmission": (transmission, Car.transmission),
-        "fuel_type": (fuel_type, Car.fuel_type),
-        "accident_status": (accident_status, Car.accident_status),
-        "drivetrain": (drivetrain, Car.drivetrain),
-        "engine": (engine, Car.engine),
-        "exterior_color": (exterior_color, Car.exterior_color),
-        "interior_color": (interior_color, Car.interior_color),
-    }
-
-    for _, (value, column) in text_filters.items():
-        if value.strip():
-            query = query.filter(column.ilike(f"%{value.strip()}%"))
+        query = query.lte("mileage", max_mileage)
+    if transmission.strip():
+        query = query.ilike("transmission", f"%{transmission.strip()}%")
+    if fuel_type.strip():
+        query = query.ilike("fuel_type", f"%{fuel_type.strip()}%")
+    if accident_status.strip():
+        query = query.ilike("accident_status", f"%{accident_status.strip()}%")
+    if drivetrain.strip():
+        query = query.ilike("drivetrain", f"%{drivetrain.strip()}%")
+    if engine.strip():
+        query = query.ilike("engine", f"%{engine.strip()}%")
+    if exterior_color.strip():
+        query = query.ilike("exterior_color", f"%{exterior_color.strip()}%")
+    if interior_color.strip():
+        query = query.ilike("interior_color", f"%{interior_color.strip()}%")
 
     YES = {"yes", "true", "1", "y"}
     NO = {"no", "false", "0", "n"}
+    if one_owner.strip().lower() in YES:
+        query = query.eq("one_owner", 1.0)
+    elif one_owner.strip().lower() in NO:
+        query = query.eq("one_owner", 0.0)
+    if personal_use_only.strip().lower() in YES:
+        query = query.eq("personal_use_only", 1.0)
+    elif personal_use_only.strip().lower() in NO:
+        query = query.eq("personal_use_only", 0.0)
 
-    for value, column in [(one_owner, Car.one_owner), (personal_use_only, Car.personal_use_only)]:
-        v = value.strip().lower()
-        if v in YES:
-            query = query.filter(column == 1.0)
-        elif v in NO:
-            query = query.filter(column == 0.0)
-
-    total = query.count()
-    rows = query.offset(skip).limit(limit).all()
-
-    cars_out = []
-    for row in rows:
-        cars_out.append({
-            "id": row.id,
-            "manufacturer": row.manufacturer,
-            "model": row.model,
-            "year": row.year,
-            "price": row.price,
-            "mileage": row.mileage,
-            "engine": row.engine,
-            "transmission": row.transmission,
-            "drivetrain": row.drivetrain,
-            "fuel_type": row.fuel_type,
-            "mpg": row.mpg,
-            "exterior_color": row.exterior_color,
-            "interior_color": row.interior_color,
-            "accident_status": row.accident_status,
-            "one_owner": row.one_owner,
-            "personal_use_only": row.personal_use_only,
-            "seller_name": row.seller_name,
-            "seller_rating": row.seller_rating,
-            "driver_rating": row.driver_rating,
-        })
-
-    return {"total": total, "count": len(cars_out), "skip": skip, "limit": limit, "cars": cars_out}
+    response = query.range(skip, skip + limit - 1).execute()
+    return {"total": response.count, "count": len(response.data), "skip": skip, "limit": limit, "cars": response.data}
 
 
 @app.get("/cars/{car_id}")
-def get_car(car_id: int, db: Session = Depends(get_db)):
-    car = db.query(Car).filter(Car.id == car_id).first()
-    if not car:
+def get_car(car_id: int):
+    response = supabase.table("cars").select("*").eq("id", car_id).execute()
+    if not response.data:
         raise HTTPException(status_code=404, detail="Car not found")
-    return {c.name: getattr(car, c.name) for c in Car.__table__.columns}
+    return response.data[0]
 
 
 @app.get("/all-cars")
 def get_all_cars(
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
-    db: Session = Depends(get_db),
 ):
-    total = db.query(Car).count()
-    rows = db.query(Car).offset(skip).limit(limit).all()
-    records = [{c.name: getattr(row, c.name) for c in Car.__table__.columns} for row in rows]
-    return {"total": total, "count": len(records), "cars": records}
+    response = supabase.table("cars").select("*", count="exact").range(skip, skip + limit - 1).execute()
+    return {"total": response.count, "count": len(response.data), "cars": response.data}
 
 
 @app.post("/predict-price")
