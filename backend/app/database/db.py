@@ -10,12 +10,15 @@ DATABASE_URL = os.getenv(
     "postgresql://postgres:postgres@localhost:5432/carhub_ai",
 ).replace("postgresql://", "postgresql+psycopg2://", 1)
 
+if "?" not in DATABASE_URL:
+    DATABASE_URL += "?sslmode=require"
+
 engine = create_engine(
     DATABASE_URL,
     echo=False,
     pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20,
+    pool_size=5,
+    max_overflow=10,
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
