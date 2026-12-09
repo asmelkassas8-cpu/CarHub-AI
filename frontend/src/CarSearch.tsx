@@ -840,7 +840,7 @@ function CarSearch() {
                 return (
                   <article
                     className="car-result-card"
-                    key={`${car.manufacturer}-${car.model}-${car.year}-${index}`}
+                    key={car.id}
                     role="button"
                     tabIndex={0}
                     aria-label={`View details for ${car.manufacturer} ${car.model}`}

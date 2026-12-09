@@ -1,4 +1,5 @@
 import os
+import statistics
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -27,6 +28,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+def _safe(v, default=0.0):
+    return v if v is not None else default
+
+
+# ── Search ──────────────────────────────────────────────────────────────────
 
 @app.get("/")
 def home():
@@ -121,6 +128,8 @@ def get_all_cars(
     return {"total": response.count, "count": len(response.data), "cars": response.data}
 
 
+# ── Price Prediction ─────────────────────────────────────────────────────────
+
 @app.post("/predict-price")
 def predict_price_endpoint(car: CarData):
     query = supabase.table("cars").select("price")
@@ -128,22 +137,33 @@ def predict_price_endpoint(car: CarData):
     query = query.ilike("model", f"%{car.model}%")
     query = query.gte("year", car.year - 2)
     query = query.lte("year", car.year + 2)
-    response = query.limit(100).execute()
+    response = query.limit(200).execute()
 
     if not response.data:
         query = supabase.table("cars").select("price")
         query = query.ilike("manufacturer", f"%{car.manufacturer}%")
         query = query.gte("year", car.year - 3)
         query = query.lte("year", car.year + 3)
-        response = query.limit(100).execute()
+        response = query.limit(200).execute()
 
     prices = [d["price"] for d in response.data if d.get("price")]
     if not prices:
         raise HTTPException(status_code=404, detail="Not enough data to estimate price")
 
-    avg = sum(prices) / len(prices)
-    return {"predicted_price": round(avg, 2), "sample_size": len(prices), "method": "market_average"}
+    prices.sort()
+    n = len(prices)
+    median = statistics.median(prices)
 
+    # Mileage adjustment: -0.5% per 10k miles above 50k
+    mileage_factor = max(0.75, 1 - max(0, car.mileage - 50000) / 10000 * 0.005)
+    # Accident adjustment
+    accident_factor = 0.85 if car.accidents_or_damage > 0 else 1.0
+    adjusted = round(median * mileage_factor * accident_factor, 2)
+
+    return {"predicted_price": adjusted, "sample_size": n, "method": "market_median"}
+
+
+# ── Smart Seller Assistant ───────────────────────────────────────────────────
 
 @app.post("/smart-seller-assistant")
 def smart_seller_endpoint(data: SellerAssistantData):
@@ -152,47 +172,153 @@ def smart_seller_endpoint(data: SellerAssistantData):
     query = query.ilike("model", f"%{data.model}%")
     query = query.gte("year", data.year - 2)
     query = query.lte("year", data.year + 2)
-    response = query.limit(100).execute()
+    response = query.limit(500).execute()
 
-    prices = [d["price"] for d in response.data if d.get("price")]
-    if not prices:
-        raise HTTPException(status_code=404, detail="Not enough market data")
+    prices = sorted([d["price"] for d in response.data if d.get("price")])
+    if len(prices) < 3:
+        raise HTTPException(status_code=404, detail="Not enough market data for analysis")
 
-    avg = sum(prices) / len(prices)
-    mn = min(prices)
-    mx = max(prices)
-    diff = data.price - avg
+    n = len(prices)
+    median = statistics.median(prices)
+    q1 = prices[n // 4]
+    q3 = prices[(3 * n) // 4]
+    iqr = q3 - q1
 
-    if diff > avg * 0.1:
-        advice = "سعرك أعلى من السوق — فكر في تخفيض السعر لتبيع أسرع"
-    elif diff < -avg * 0.1:
-        advice = "سعرك أقل من السوق — يمكنك رفع السعر قليلاً"
+    asking = data.price
+    cheaper = sum(1 for p in prices if p < asking)
+    equal = sum(1 for p in prices if p == asking)
+    expensive = sum(1 for p in prices if p > asking)
+    cheaper_pct = round(cheaper / n * 100, 1)
+    rank = cheaper + 1
+
+    # IQR anomaly detection
+    low_fence = q1 - 1.5 * iqr
+    high_fence = q3 + 1.5 * iqr
+    if asking < low_fence:
+        anomaly = "Underpriced"
+    elif asking > high_fence:
+        anomaly = "Overpriced"
     else:
-        advice = "سعرك مناسب ومتوافق مع السوق"
+        anomaly = "Normal"
+
+    # Listing completeness
+    scored_fields = {
+        "manufacturer": data.manufacturer,
+        "model": data.model,
+        "year": data.year,
+        "mileage": data.mileage,
+        "price": data.price,
+        "engine_size": data.engine_size,
+        "cylinders": data.cylinders,
+        "gears": data.gears,
+        "transmission_type": data.transmission_type,
+        "fuel_type": data.fuel_type_clean,
+        "drivetrain": data.drivetrain_clean,
+        "accident_status": data.accident_status,
+    }
+    filled = sum(1 for v in scored_fields.values() if v is not None and v != "" and v != 0)
+    completeness_score = round(filled / len(scored_fields), 2)
+    missing_fields = [k for k, v in scored_fields.items() if v is None or v == "" or v == 0]
+
+    # Price simulation
+    simulation = []
+    for change in [-0.10, -0.05, 0.0, 0.05, 0.10]:
+        sim_price = round(asking * (1 + change))
+        sim_cheaper = sum(1 for p in prices if p < sim_price)
+        simulation.append({
+            "price": sim_price,
+            "cheaper_percentage": round(sim_cheaper / n * 100, 1),
+            "rank": sim_cheaper + 1,
+        })
 
     return {
-        "advice": advice,
-        "your_price": data.price,
-        "market_avg": round(avg, 2),
-        "market_min": round(mn, 2),
-        "market_max": round(mx, 2),
-        "sample_size": len(prices),
+        "seller_price": asking,
+        "total_competitors": n,
+        "competitive_price_range": {
+            "lower_price": round(q1, 2),
+            "median_price": round(median, 2),
+            "upper_price": round(q3, 2),
+        },
+        "price_position": {
+            "cheaper_cars": cheaper,
+            "equal_cars": equal,
+            "expensive_cars": expensive,
+            "cheaper_percentage": cheaper_pct,
+            "rank": rank,
+        },
+        "listing_completeness": {
+            "score": completeness_score,
+            "missing_fields": missing_fields,
+        },
+        "price_anomaly": anomaly,
+        "price_simulation": simulation,
     }
 
+
+# ── Compare Cars (TOPSIS-style) ──────────────────────────────────────────────
 
 @app.post("/compare-cars")
 def compare_cars_endpoint(request: CompareCarsRequest):
     if len(request.car_ids) < 2:
         raise HTTPException(status_code=400, detail="Need at least 2 cars to compare")
+
     cars = []
     for car_id in request.car_ids:
         resp = supabase.table("cars").select("*").eq("id", car_id).execute()
         if resp.data:
             cars.append(resp.data[0])
+
     if len(cars) < 2:
         raise HTTPException(status_code=404, detail="One or more cars not found")
-    return {"count": len(cars), "cars": cars}
 
+    weights = request.weights or {"price": 0.4, "year": 0.2, "mileage": 0.2, "driver_rating": 0.1, "seller_rating": 0.1}
+
+    prices = [_safe(c.get("price"), 1) for c in cars]
+    years = [_safe(c.get("year"), 2000) for c in cars]
+    mileages = [_safe(c.get("mileage"), 0) for c in cars]
+    dr = [_safe(c.get("driver_rating"), 0) for c in cars]
+    sr = [_safe(c.get("seller_rating"), 0) for c in cars]
+
+    def norm_range(vals, lower_better=True):
+        mn, mx = min(vals), max(vals)
+        if mx == mn:
+            return [1.0] * len(vals)
+        normalized = [(v - mn) / (mx - mn) for v in vals]
+        return [1 - x for x in normalized] if lower_better else normalized
+
+    p_scores = norm_range(prices, lower_better=True)
+    y_scores = norm_range(years, lower_better=False)
+    m_scores = norm_range(mileages, lower_better=True)
+    d_scores = norm_range(dr, lower_better=False)
+    s_scores = norm_range(sr, lower_better=False)
+
+    wp = weights.get("price", 0.4)
+    wy = weights.get("year", 0.2)
+    wm = weights.get("mileage", 0.2)
+    wd = weights.get("driver_rating", 0.1)
+    ws = weights.get("seller_rating", 0.1)
+
+    topsis_scores = [
+        round(wp * p + wy * y + wm * m + wd * d + ws * s, 4)
+        for p, y, m, d, s in zip(p_scores, y_scores, m_scores, d_scores, s_scores)
+    ]
+
+    ranked = sorted(range(len(cars)), key=lambda i: topsis_scores[i], reverse=True)
+    ranks = [0] * len(cars)
+    for rank_pos, car_idx in enumerate(ranked):
+        ranks[car_idx] = rank_pos + 1
+
+    result_cars = []
+    for i, car in enumerate(cars):
+        result_cars.append({**car, "rank": ranks[i], "topsis_score": topsis_scores[i]})
+
+    return {
+        "used_criteria": list(weights.keys()),
+        "cars": result_cars,
+    }
+
+
+# ── Recommendations ──────────────────────────────────────────────────────────
 
 @app.post("/recommend-cars")
 def recommend_cars_endpoint(request: CarRecommendationRequest):
@@ -207,9 +333,40 @@ def recommend_cars_endpoint(request: CarRecommendationRequest):
         query = query.ilike("fuel_type", f"%{request.fuel_type}%")
     if request.accident_free:
         query = query.ilike("accident_status", "%No accidents%")
-    response = query.limit(request.top_n).execute()
-    return {"count": len(response.data), "results": response.data}
 
+    response = query.limit(request.top_n * 3).execute()
+    cars = response.data
+
+    scored = []
+    for car in cars:
+        price = _safe(car.get("price"), request.budget)
+        mileage = _safe(car.get("mileage"), request.max_mileage)
+        year = _safe(car.get("year"), request.min_year)
+        accident = car.get("accident_status") or ""
+
+        price_score = max(0.0, 1 - abs(price - request.budget) / max(request.tolerance, 1))
+        mileage_score = max(0.0, 1 - mileage / max(request.max_mileage, 1))
+        year_score = min(1.0, (year - 2000) / 25)
+        accident_score = 1.0 if "no" in accident.lower() else 0.5
+
+        rec_score = round(
+            0.4 * price_score + 0.3 * mileage_score + 0.2 * year_score + 0.1 * accident_score, 4
+        )
+        scored.append({
+            **car,
+            "recommendation_score": rec_score,
+            "price_score": round(price_score, 4),
+            "mileage_score": round(mileage_score, 4),
+            "year_score": round(year_score, 4),
+            "accident_score": round(accident_score, 4),
+        })
+
+    scored.sort(key=lambda x: x["recommendation_score"], reverse=True)
+    top = scored[: request.top_n]
+    return {"count": len(top), "results": top}
+
+
+# ── Similar Cars ─────────────────────────────────────────────────────────────
 
 @app.post("/similar-cars")
 def similar_cars_endpoint(request: SimilarCarsRequest):
@@ -218,16 +375,27 @@ def similar_cars_endpoint(request: SimilarCarsRequest):
         raise HTTPException(status_code=404, detail="Car not found")
 
     car = car_resp.data[0]
-    price = car.get("price") or 0
-    year = car.get("year") or 2010
+    price = _safe(car.get("price"), 20000)
+    year = int(_safe(car.get("year"), 2015))
     manufacturer = car.get("manufacturer") or ""
 
-    query = supabase.table("cars").select("*")
+    query = supabase.table("cars").select("manufacturer,model,year,price,mileage,fuel_type,transmission,accident_status")
     query = query.ilike("manufacturer", f"%{manufacturer}%")
     query = query.gte("price", price * 0.7)
     query = query.lte("price", price * 1.3)
     query = query.gte("year", year - 3)
     query = query.lte("year", year + 3)
     query = query.neq("id", request.listing_id)
-    response = query.limit(request.top_n).execute()
-    return {"count": len(response.data), "results": response.data}
+    response = query.limit(request.top_n * 4).execute()
+
+    results = []
+    for c in response.data:
+        p = _safe(c.get("price"), price)
+        y = _safe(c.get("year"), year)
+        norm_price = abs(p - price) / max(price, 1)
+        norm_year = abs(y - year) / 5
+        distance = round((norm_price + norm_year) / 2, 4)
+        results.append({**c, "distance": distance})
+
+    results.sort(key=lambda x: x["distance"])
+    return {"count": len(results[: request.top_n]), "results": results[: request.top_n]}
