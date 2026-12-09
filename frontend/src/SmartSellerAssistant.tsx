@@ -1,4 +1,4 @@
-
+﻿
 import { useState, type FormEvent } from 'react'
 import { BarChart2 } from 'lucide-react'
 import './SmartSellerAssistant.css'
@@ -13,7 +13,7 @@ import {
   GEARS,
 } from './carData'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const API_URL = import.meta.env.VITE_API_URL || 'https://carhub-api-den8.onrender.com'
 
 interface SellerForm {
   manufacturer: string

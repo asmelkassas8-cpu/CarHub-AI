@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react'
+﻿import { useState, type FormEvent } from 'react'
 import './CarRecommendations.css'
 import { manufacturers, YEARS, PRICE_OPTIONS, MILEAGE_OPTIONS, TOLERANCE_OPTIONS } from './carData'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const API_URL = import.meta.env.VITE_API_URL || 'https://carhub-api-den8.onrender.com'
 
 interface Recommendation {
   manufacturer: string

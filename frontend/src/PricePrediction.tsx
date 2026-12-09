@@ -1,4 +1,4 @@
-
+﻿
 import { useState, type FormEvent } from 'react'
 import './PricePrediction.css'
 import {
@@ -11,7 +11,7 @@ import {
   REVIEW_COUNTS,
 } from './carData'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const API_URL = import.meta.env.VITE_API_URL || 'https://carhub-api-den8.onrender.com'
 
 interface PredictionForm {
   manufacturer: string
@@ -428,7 +428,7 @@ function PricePrediction() {
                 ) : (
                   <>
                     Predict Car Price
-                    <span className="prediction-arrow">{'→'}</span>
+                    <span className="prediction-arrow">{'â†’'}</span>
                   </>
                 )}
               </button>
@@ -446,7 +446,7 @@ function PricePrediction() {
 
           {result && (
             <div className="prediction-result" aria-live="polite">
-              <div className="prediction-result-icon">{'✓'}</div>
+              <div className="prediction-result-icon">{'âœ“'}</div>
               <div className="prediction-result-text">
                 <span>ESTIMATED MARKET VALUE</span>
                 <h3>{formattedPrice}</h3>
