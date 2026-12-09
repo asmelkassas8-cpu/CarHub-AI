@@ -1,5 +1,6 @@
 fastapi
 uvicorn[standard]
+gunicorn
 supabase==2.3.0
 python-dotenv
 xgboost==3.4.1

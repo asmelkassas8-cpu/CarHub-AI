@@ -1,9 +1,12 @@
+import { useEffect } from 'react'
 import { Search, Brain, Scale, Tag, Zap, TrendingUp, Shield, ChevronDown, Check } from 'lucide-react'
 import './App.css'
 import CarSearch from './CarSearch'
 import CarRecommendations from './CarRecommendations'
 import PricePrediction from './PricePrediction'
 import SmartSellerAssistant from './SmartSellerAssistant'
+
+const API_URL = import.meta.env.VITE_API_URL || 'https://carhub-api-den8.onrender.com'
 
 const BRANDS = [
   'BMW','Mercedes','Toyota','Honda','Ford','Audi','Tesla','Porsche',
@@ -12,6 +15,10 @@ const BRANDS = [
 ]
 
 function App() {
+  useEffect(() => {
+    fetch(`${API_URL}/`).catch(() => {})
+  }, [])
+
   return (
     <div className="app">
 
