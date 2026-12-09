@@ -1,4 +1,4 @@
-﻿
+
 import { useState, type FormEvent } from 'react'
 import './PricePrediction.css'
 import {
@@ -428,7 +428,7 @@ function PricePrediction() {
                 ) : (
                   <>
                     Predict Car Price
-                    <span className="prediction-arrow">{'â†’'}</span>
+                    <span className="prediction-arrow">{'→'}</span>
                   </>
                 )}
               </button>
@@ -446,7 +446,7 @@ function PricePrediction() {
 
           {result && (
             <div className="prediction-result" aria-live="polite">
-              <div className="prediction-result-icon">{'âœ“'}</div>
+              <div className="prediction-result-icon">{'✔'}</div>
               <div className="prediction-result-text">
                 <span>ESTIMATED MARKET VALUE</span>
                 <h3>{formattedPrice}</h3>
