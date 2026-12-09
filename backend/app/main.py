@@ -8,10 +8,16 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import xgboost as xgb
-import joblib
-from scipy.sparse import load_npz, csr_matrix, hstack
-from sklearn.neighbors import NearestNeighbors
+
+try:
+    import xgboost as xgb
+    import joblib
+    from scipy.sparse import load_npz, csr_matrix, hstack
+    from sklearn.neighbors import NearestNeighbors
+    ML_AVAILABLE = True
+except ImportError as _ml_err:
+    ML_AVAILABLE = False
+    _ml_import_error = str(_ml_err)
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
@@ -56,20 +62,18 @@ ARTIFACTS_DIR = Path(__file__).resolve().parents[2] / "artifacts"
 # Supabase id = knn_position + 1  (data was imported row-by-row from listing 0).
 
 _ml_lock = threading.Lock()
-_ml: dict | None = None
+_ml = None
 
 
 def _load_ml() -> dict:
-    """Load all ML artifacts. ~100 MB total, well within Render's 512 MB free tier."""
+    if not ML_AVAILABLE:
+        raise RuntimeError(f"ML packages not installed: {_ml_import_error}")
     xgb_model = xgb.XGBRegressor()
     xgb_model.load_model(str(ARTIFACTS_DIR / "car_price_xgboost.json"))
     xgb_prep = joblib.load(ARTIFACTS_DIR / "car_preprocessing.pkl")
-
     knn_model = joblib.load(ARTIFACTS_DIR / "similar_cars_knn.pkl")
-
     seller_matrix = load_npz(str(ARTIFACTS_DIR / "seller_matrix.npz"))
     seller_prep = joblib.load(ARTIFACTS_DIR / "seller_preprocessing.pkl")
-
     return {
         "xgb_model": xgb_model,
         "xgb_prep": xgb_prep,
@@ -360,7 +364,35 @@ def _seller_completeness(seller_input: dict, listing_weights: dict) -> dict:
 
 @app.get("/")
 def home():
-    return {"message": "CarHub AI", "status": "ok", "ml": "xgboost+knn"}
+    return {
+        "message": "CarHub AI",
+        "status": "ok",
+        "ml": "xgboost+knn" if ML_AVAILABLE else "unavailable",
+        "ml_error": _ml_import_error if not ML_AVAILABLE else None,
+    }
+
+
+@app.get("/debug")
+def debug():
+    import sys, platform
+    pkgs = {}
+    for name in ["xgboost", "sklearn", "scipy", "joblib", "pandas", "numpy"]:
+        try:
+            m = __import__(name)
+            pkgs[name] = getattr(m, "__version__", "ok")
+        except ImportError as e:
+            pkgs[name] = f"MISSING: {e}"
+    return {
+        "python": sys.version,
+        "platform": platform.platform(),
+        "ml_available": ML_AVAILABLE,
+        "packages": pkgs,
+        "artifacts_dir": str(ARTIFACTS_DIR),
+        "artifacts_exist": {f: (ARTIFACTS_DIR / f).exists() for f in [
+            "car_price_xgboost.json", "car_preprocessing.pkl",
+            "similar_cars_knn.pkl", "seller_matrix.npz", "seller_preprocessing.pkl"
+        ]},
+    }
 
 
 # ── Search ────────────────────────────────────────────────────────────────────
