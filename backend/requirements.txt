@@ -2,3 +2,9 @@ fastapi
 uvicorn[standard]
 supabase==2.3.0
 python-dotenv
+xgboost==3.4.1
+scikit-learn==1.6.1
+pandas
+numpy
+scipy
+joblib
