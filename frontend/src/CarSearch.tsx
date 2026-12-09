@@ -833,7 +833,7 @@ function CarSearch() {
         ) : cars.length > 0 ? (
           <>
             <div className="car-results-grid">
-              {cars.map((car, index) => {
+              {cars.map((car) => {
                 const image = getCarImage(car)
                 const addedToCompare = isInCompare(car)
 
