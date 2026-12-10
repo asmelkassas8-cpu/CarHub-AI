@@ -707,7 +707,7 @@ def compare_cars_endpoint(request: CompareCarsRequest):
 @app.post("/recommend-cars")
 def recommend_cars_endpoint(request: CarRecommendationRequest):
     query = (
-        supabase.table("cars").select("*", count="exact")
+        supabase.table("cars").select("*")
         .gte("price", request.budget - request.tolerance)
         .lte("price", request.budget + request.tolerance)
         .gte("year", request.min_year)
