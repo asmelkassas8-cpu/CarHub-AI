@@ -1,3 +1,5 @@
+from __future__ import annotations
+from typing import Optional
 from pydantic import BaseModel
 
 
@@ -23,16 +25,16 @@ class SellerAssistantData(BaseModel):
     year: int
     mileage: int
     price: float
-    simulation_prices: list[float] | None = None
+    simulation_prices: Optional[list] = None
 
-    engine_size: float | None = None
-    cylinders: float | None = None
-    gears: float | None = None
+    engine_size: Optional[float] = None
+    cylinders: Optional[float] = None
+    gears: Optional[float] = None
 
-    transmission_type: str | None = None
-    fuel_type_clean: str | None = None
-    drivetrain_clean: str | None = None
-    accident_status: str | None = None
+    transmission_type: Optional[str] = None
+    fuel_type_clean: Optional[str] = None
+    drivetrain_clean: Optional[str] = None
+    accident_status: Optional[str] = None
 
     turbo: int = 0
     is_supercharged: int = 0
@@ -41,8 +43,8 @@ class SellerAssistantData(BaseModel):
 
 
 class CompareCarsRequest(BaseModel):
-    car_ids: list[int]
-    weights: dict[str, float] | None = None
+    car_ids: list
+    weights: Optional[dict] = None
 
 
 class CarRecommendationRequest(BaseModel):
@@ -50,8 +52,8 @@ class CarRecommendationRequest(BaseModel):
     tolerance: float = 3500
     min_year: int = 2015
     max_mileage: int = 100000
-    manufacturer: str | None = None
-    fuel_type: str | None = None
+    manufacturer: Optional[str] = None
+    fuel_type: Optional[str] = None
     accident_free: bool = True
     top_n: int = 5
 

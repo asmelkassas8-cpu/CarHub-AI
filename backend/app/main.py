@@ -1,10 +1,12 @@
 """CarHub AI — FastAPI backend with real ML models (no CSV loading at runtime)."""
+from __future__ import annotations
 
 import os
 import re
 import statistics
 import threading
 from pathlib import Path
+from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -402,11 +404,11 @@ def search_cars(
     q: str = Query(default=""),
     manufacturer: str = Query(default=""),
     model: str = Query(default=""),
-    min_year: int | None = Query(default=None),
-    max_year: int | None = Query(default=None),
-    min_price: float | None = Query(default=None),
-    max_price: float | None = Query(default=None),
-    max_mileage: int | None = Query(default=None),
+    min_year: Optional[int] = Query(default=None),
+    max_year: Optional[int] = Query(default=None),
+    min_price: Optional[float] = Query(default=None),
+    max_price: Optional[float] = Query(default=None),
+    max_mileage: Optional[int] = Query(default=None),
     transmission: str = Query(default=""),
     fuel_type: str = Query(default=""),
     accident_status: str = Query(default=""),
