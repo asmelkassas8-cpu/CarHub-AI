@@ -77,21 +77,35 @@ function CarRecommendations() {
     setError('')
     setSearched(false)
 
+    const body = JSON.stringify({
+      budget: Number(filters.budget),
+      tolerance: Number(filters.tolerance),
+      min_year: Number(filters.min_year),
+      max_mileage: Number(filters.max_mileage),
+      manufacturer: filters.manufacturer || null,
+      fuel_type: filters.fuel_type || null,
+      accident_free: filters.accident_free,
+      top_n: Number(filters.top_n)
+    })
+
     try {
-      const response = await fetch(`${API_URL}/recommend-cars`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          budget: Number(filters.budget),
-          tolerance: Number(filters.tolerance),
-          min_year: Number(filters.min_year),
-          max_mileage: Number(filters.max_mileage),
-          manufacturer: filters.manufacturer || null,
-          fuel_type: filters.fuel_type || null,
-          accident_free: filters.accident_free,
-          top_n: Number(filters.top_n)
-        })
-      })
+      let response: Response | null = null
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          response = await fetch(`${API_URL}/recommend-cars`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body,
+          })
+          break
+        } catch {
+          if (attempt < 3) {
+            setError('Server is starting up, retrying...')
+            await new Promise(r => setTimeout(r, 15000))
+          }
+        }
+      }
+      if (!response) throw new Error('Server unavailable — please try again in a moment.')
 
       const data = await response.json()
 

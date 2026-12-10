@@ -144,7 +144,7 @@ function SmartSellerAssistant() {
         } catch {
           if (attempt < 2) {
             setError('Server is starting up, retrying...')
-            await new Promise(r => setTimeout(r, 8000))
+            await new Promise(r => setTimeout(r, 15000))
           }
         }
       }

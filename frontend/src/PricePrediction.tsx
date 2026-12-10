@@ -135,13 +135,23 @@ function PricePrediction() {
     setLoading(true)
 
     try {
-      const response = await fetch(`${API_URL}/predict-price`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(payload),
-      })
+      let response: Response | null = null
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          response = await fetch(`${API_URL}/predict-price`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          })
+          break
+        } catch {
+          if (attempt < 3) {
+            setError('Server is starting up, retrying...')
+            await new Promise(r => setTimeout(r, 15000))
+          }
+        }
+      }
+      if (!response) throw new Error('Server unavailable — please try again in a moment.')
 
       const data = await response.json()
 
