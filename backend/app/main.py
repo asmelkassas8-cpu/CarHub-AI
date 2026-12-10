@@ -718,12 +718,12 @@ def recommend_cars_endpoint(request: CarRecommendationRequest):
     if request.fuel_type:
         query = query.ilike("fuel_type", f"%{request.fuel_type}%")
     if request.accident_free:
-        query = query.ilike("accident_status", "%No accidents%")
+        query = query.ilike("accident_status", "%No Reported Accident%")
 
     response = query.limit(request.top_n * 5).execute()
 
     scored = []
-    for car in response.data:
+    for car in (response.data or []):
         price    = _safe(car.get("price"), request.budget)
         mileage  = _safe(car.get("mileage"), request.max_mileage)
         year     = _safe(car.get("year"), request.min_year)
