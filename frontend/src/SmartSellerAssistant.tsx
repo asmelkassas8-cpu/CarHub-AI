@@ -133,7 +133,7 @@ function SmartSellerAssistant() {
 
     try {
       let response: Response | null = null
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < 4; attempt++) {
         try {
           response = await fetch(`${API_URL}/smart-seller-assistant`, {
             method: 'POST',
@@ -142,7 +142,7 @@ function SmartSellerAssistant() {
           })
           break
         } catch {
-          if (attempt < 2) {
+          if (attempt < 3) {
             setError('Server is starting up, retrying...')
             await new Promise(r => setTimeout(r, 15000))
           }

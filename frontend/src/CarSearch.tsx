@@ -556,11 +556,23 @@ function CarSearch() {
     setComparisonResult(null)
 
     try {
-      const response = await fetch(`${API_URL}/compare-cars`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ car_ids: compareCars.map(car => car.id) }),
-      })
+      let response: Response | null = null
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          response = await fetch(`${API_URL}/compare-cars`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ car_ids: compareCars.map(car => car.id) }),
+          })
+          break
+        } catch {
+          if (attempt < 3) {
+            setComparisonError('Server is starting up, retrying...')
+            await new Promise(r => setTimeout(r, 15000))
+          }
+        }
+      }
+      if (!response) throw new Error('Server unavailable — please try again in a moment.')
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null)
@@ -570,7 +582,6 @@ function CarSearch() {
       const data: CompareResponse = await response.json()
       setComparisonResult(data)
     } catch (err) {
-      console.error('Car comparison error:', err)
       setComparisonError(
         err instanceof Error ? err.message : 'Could not compare these cars.'
       )
@@ -589,11 +600,23 @@ function CarSearch() {
     setSimilarLoading(true)
 
     try {
-      const response = await fetch(`${API_URL}/similar-cars`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ listing_id: car.id, top_n: 5 }),
-      })
+      let response: Response | null = null
+      for (let attempt = 0; attempt < 4; attempt++) {
+        try {
+          response = await fetch(`${API_URL}/similar-cars`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ listing_id: car.id, top_n: 5 }),
+          })
+          break
+        } catch {
+          if (attempt < 3) {
+            setSimilarError('Server is starting up, retrying...')
+            await new Promise(r => setTimeout(r, 15000))
+          }
+        }
+      }
+      if (!response) throw new Error('Server unavailable — please try again in a moment.')
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null)
@@ -603,7 +626,6 @@ function CarSearch() {
       const data: SimilarCarsResponse = await response.json()
       setSimilarCars(data.results || [])
     } catch (err) {
-      console.error('Similar cars error:', err)
       setSimilarError(
         err instanceof Error ? err.message : 'Could not find similar cars.'
       )
