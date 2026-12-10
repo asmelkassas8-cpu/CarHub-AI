@@ -431,9 +431,19 @@ function CarSearch() {
       params.set('skip', String(pageNumber * PAGE_SIZE))
       params.set('limit', String(PAGE_SIZE))
 
-      const response = await fetch(
-        `${API_URL}/search-cars?${params.toString()}`
-      )
+      let response: Response | null = null
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          response = await fetch(`${API_URL}/search-cars?${params.toString()}`)
+          break
+        } catch {
+          if (attempt < 2) {
+            setError('Server is starting up, retrying...')
+            await new Promise(r => setTimeout(r, 8000))
+          }
+        }
+      }
+      if (!response) throw new Error('Server unavailable — please try again in a moment.')
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null)
