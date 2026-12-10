@@ -60,31 +60,31 @@ export const PRICE_OPTIONS = [
 ]
 
 export const MILEAGE_OPTIONS = [
-  { label: 'Under 10,000 km',  value: '10000' },
-  { label: 'Under 25,000 km',  value: '25000' },
-  { label: 'Under 50,000 km',  value: '50000' },
-  { label: 'Under 75,000 km',  value: '75000' },
-  { label: 'Under 100,000 km', value: '100000' },
-  { label: 'Under 150,000 km', value: '150000' },
-  { label: 'Under 200,000 km', value: '200000' },
+  { label: 'Under 10,000 mi',  value: '10000' },
+  { label: 'Under 25,000 mi',  value: '25000' },
+  { label: 'Under 50,000 mi',  value: '50000' },
+  { label: 'Under 75,000 mi',  value: '75000' },
+  { label: 'Under 100,000 mi', value: '100000' },
+  { label: 'Under 150,000 mi', value: '150000' },
+  { label: 'Under 200,000 mi', value: '200000' },
 ]
 
 export const EXACT_MILEAGE_OPTIONS = [
-  { label: '5,000 km',   value: '5000' },
-  { label: '10,000 km',  value: '10000' },
-  { label: '20,000 km',  value: '20000' },
-  { label: '30,000 km',  value: '30000' },
-  { label: '40,000 km',  value: '40000' },
-  { label: '50,000 km',  value: '50000' },
-  { label: '60,000 km',  value: '60000' },
-  { label: '70,000 km',  value: '70000' },
-  { label: '80,000 km',  value: '80000' },
-  { label: '90,000 km',  value: '90000' },
-  { label: '100,000 km', value: '100000' },
-  { label: '120,000 km', value: '120000' },
-  { label: '150,000 km', value: '150000' },
-  { label: '175,000 km', value: '175000' },
-  { label: '200,000 km', value: '200000' },
+  { label: '5,000 mi',   value: '5000' },
+  { label: '10,000 mi',  value: '10000' },
+  { label: '20,000 mi',  value: '20000' },
+  { label: '30,000 mi',  value: '30000' },
+  { label: '40,000 mi',  value: '40000' },
+  { label: '50,000 mi',  value: '50000' },
+  { label: '60,000 mi',  value: '60000' },
+  { label: '70,000 mi',  value: '70000' },
+  { label: '80,000 mi',  value: '80000' },
+  { label: '90,000 mi',  value: '90000' },
+  { label: '100,000 mi', value: '100000' },
+  { label: '120,000 mi', value: '120000' },
+  { label: '150,000 mi', value: '150000' },
+  { label: '175,000 mi', value: '175000' },
+  { label: '200,000 mi', value: '200000' },
 ]
 
 export const SEARCH_ENGINE_OPTIONS = [

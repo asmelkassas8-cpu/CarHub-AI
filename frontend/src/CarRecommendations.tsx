@@ -281,7 +281,7 @@ function CarRecommendations() {
                       #{index + 1} Recommended
                     </span>
                     <span className="recommendation-score">
-                      {Number(car.recommendation_score).toFixed(1)}% Match
+                      {(Number(car.recommendation_score) * 100).toFixed(1)}% Match
                     </span>
                   </div>
 
@@ -307,9 +307,9 @@ function CarRecommendations() {
                   </div>
 
                   <div className="recommendation-score-details">
-                    <span>Price: {car.price_score?.toFixed(1) ?? 'N/A'}</span>
-                    <span>Mileage: {car.mileage_score?.toFixed(1) ?? 'N/A'}</span>
-                    <span>Year: {car.year_score?.toFixed(1) ?? 'N/A'}</span>
+                    <span>Price: {car.price_score != null ? (car.price_score * 100).toFixed(0) + '%' : 'N/A'}</span>
+                    <span>Mileage: {car.mileage_score != null ? (car.mileage_score * 100).toFixed(0) + '%' : 'N/A'}</span>
+                    <span>Year: {car.year_score != null ? (car.year_score * 100).toFixed(0) + '%' : 'N/A'}</span>
                   </div>
 
                   {car.seller_name && (
