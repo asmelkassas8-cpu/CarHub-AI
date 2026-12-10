@@ -1,7 +1,7 @@
 fastapi
 uvicorn[standard]
 gunicorn
-supabase==2.3.0
+supabase
 python-dotenv
 xgboost==3.4.1
 scikit-learn==1.6.1
