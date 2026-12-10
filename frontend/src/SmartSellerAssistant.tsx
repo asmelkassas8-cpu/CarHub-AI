@@ -132,11 +132,23 @@ function SmartSellerAssistant() {
     }
 
     try {
-      const response = await fetch(`${API_URL}/smart-seller-assistant`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      })
+      let response: Response | null = null
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          response = await fetch(`${API_URL}/smart-seller-assistant`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          })
+          break
+        } catch {
+          if (attempt < 2) {
+            setError('Server is starting up, retrying...')
+            await new Promise(r => setTimeout(r, 8000))
+          }
+        }
+      }
+      if (!response) throw new Error('Server unavailable — please try again in a moment.')
 
       const data = await response.json()
 
