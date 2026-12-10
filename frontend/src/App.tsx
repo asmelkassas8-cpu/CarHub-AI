@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Search, Brain, Scale, Tag, Zap, TrendingUp, Shield, ChevronDown, Check } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Search, Brain, Scale, Tag, Zap, TrendingUp, Shield, ChevronDown, Check, Home, Star, DollarSign, Users, BarChart2 } from 'lucide-react'
 import './App.css'
 import CarSearch from './CarSearch'
 import CarRecommendations from './CarRecommendations'
@@ -14,13 +14,60 @@ const BRANDS = [
   'Nissan','Mazda','Subaru','Kia','Acura','Volvo','Jaguar','Land Rover',
 ]
 
+const NAV_ITEMS = [
+  { id: 'home',                  label: 'Home',            icon: Home },
+  { id: 'car-search',            label: 'Find Cars',       icon: Search },
+  { id: 'car-recommendations',   label: 'Recommendations', icon: Star },
+  { id: 'price-prediction',      label: 'Price Prediction',icon: DollarSign },
+  { id: 'smart-seller-assistant',label: 'Seller Assistant',icon: Users },
+  { id: 'features',              label: 'Features',        icon: BarChart2 },
+]
+
 function App() {
+  const [active, setActive] = useState('home')
+
   useEffect(() => {
     fetch(`${API_URL}/`).catch(() => {})
   }, [])
 
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => {
+        entries.forEach(e => { if (e.isIntersecting) setActive(e.target.id) })
+      },
+      { threshold: 0.3 }
+    )
+    NAV_ITEMS.forEach(({ id }) => {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el)
+    })
+    return () => observer.disconnect()
+  }, [])
+
+  const scrollTo = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+  }
+
   return (
     <div className="app">
+
+      {/* ── Sidebar ── */}
+      <aside className="sidebar">
+        <div className="sidebar-logo">C<span>AI</span></div>
+        <nav className="sidebar-nav">
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              className={`sidebar-item${active === id ? ' sidebar-item--active' : ''}`}
+              onClick={() => scrollTo(id)}
+              title={label}
+            >
+              <Icon size={18} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+      </aside>
 
       {/* ── Navbar ── */}
       <nav className="navbar">
