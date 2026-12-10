@@ -57,6 +57,11 @@ function formatNumber(value: number | null | undefined): string {
   return value.toLocaleString('en-US', { maximumFractionDigits: 0 })
 }
 
+function formatPrice(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return 'N/A'
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)
+}
+
 function CarRecommendations() {
   const [filters, setFilters] = useState(initialFilters)
   const [results, setResults] = useState<Recommendation[]>([])
@@ -286,11 +291,11 @@ function CarRecommendations() {
                   </div>
 
                   <p className="recommendation-price">
-                    {formatNumber(car.price)}
+                    {formatPrice(car.price)}
                   </p>
 
                   <div className="recommendation-specs">
-                    <span>Mileage: {formatNumber(car.mileage)} km</span>
+                    <span>Mileage: {formatNumber(car.mileage)} mi</span>
                     <span>Fuel: {car.fuel_type || 'N/A'}</span>
                     <span>Transmission: {car.transmission || 'N/A'}</span>
                     <span>Drive: {car.drivetrain || 'N/A'}</span>

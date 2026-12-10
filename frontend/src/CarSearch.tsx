@@ -639,7 +639,7 @@ function CarSearch() {
   const carDetails = selectedCar
     ? [
         { label: 'Year', value: selectedCar.year },
-        { label: 'Mileage', value: selectedCar.mileage != null ? `${formatNumber(selectedCar.mileage)} km` : null },
+        { label: 'Mileage', value: selectedCar.mileage != null ? `${formatNumber(selectedCar.mileage)} mi` : null },
         { label: 'Engine', value: selectedCar.engine },
         { label: 'Transmission', value: selectedCar.transmission },
         { label: 'Fuel Type', value: selectedCar.fuel_type },
@@ -673,7 +673,7 @@ function CarSearch() {
   const comparisonRows = [
     { label: 'Price', value: (car: Car) => formatNumber(car.price) },
     { label: 'Year', value: (car: Car) => String(car.year ?? 'N/A') },
-    { label: 'Mileage', value: (car: Car) => car.mileage != null ? `${formatNumber(car.mileage)} km` : 'N/A' },
+    { label: 'Mileage', value: (car: Car) => car.mileage != null ? `${formatNumber(car.mileage)} mi` : 'N/A' },
     { label: 'Engine', value: (car: Car) => car.engine || 'N/A' },
     { label: 'Transmission', value: (car: Car) => car.transmission || 'N/A' },
     { label: 'Fuel Type', value: (car: Car) => car.fuel_type || 'N/A' },
@@ -911,7 +911,7 @@ function CarSearch() {
 
                       <div className="car-chips">
                         <span className="car-chip">{car.year}</span>
-                        <span className="car-chip">{formatNumber(car.mileage)} km</span>
+                        <span className="car-chip">{formatNumber(car.mileage)} mi</span>
                         <span className="car-chip">{shortTransmission(car.transmission)}</span>
                       </div>
 
@@ -1199,7 +1199,7 @@ function CarSearch() {
                   >
                     <div>
                       <strong>{similarCar.manufacturer} {similarCar.model}</strong>
-                      <span>{similarCar.year} &bull; {formatNumber(similarCar.mileage)} km</span>
+                      <span>{similarCar.year} &bull; {formatNumber(similarCar.mileage)} mi</span>
                     </div>
                     <div className="similar-car-meta">
                       <strong>{formatNumber(similarCar.price)}</strong>
